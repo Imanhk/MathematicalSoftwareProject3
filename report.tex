@@ -1,0 +1,267 @@
+\documentclass[12pt,a4paper]{article}
+
+% فراخوانی بسته‌های مورد نیاز
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+
+% تنظیمات نمایش کدهای پایتون
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    showstringspaces=false
+}
+
+% تنظیمات نمایش خروجی کنسول
+\lstdefinestyle{output}{
+    language={},
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{gray!10},
+    frame=leftline,
+    rulecolor=\color{black!50},
+    numbers=none
+}
+
+% بسته زی‌پرشین باید آخرین بسته‌ای باشد که فراخوانی می‌شود
+\usepackage{xepersian}
+\settextfont{BNazanin.ttf}
+
+\begin{document}
+
+\begin{center}
+\textbf{\Large گزارش پروژه سوم نرم‌افزار ریاضی}\\[0.6cm]
+\textbf{\large نام و نام خانوادگی: ایمان حسن خانی}\\[0.2cm]
+\textbf{\large شماره دانشجویی: ۴۰۱۱۳۰۰۷}
+\end{center}
+\vspace{1cm}
+
+\section*{بخش اول: درونیابی لاگرانژ و اسپلاین}
+در این بخش، داده‌های مشخص شده در صورت سوال با استفاده از روش‌های درونیابی\LTRfootnote{Interpolation} لاگرانژ\LTRfootnote{Lagrange} و اسپلاین\LTRfootnote{Spline} مکعبی مدل‌سازی شده‌اند. کدهای نوشته شده به زبان پایتون\LTRfootnote{Python} به صورت زیر پیاده‌سازی شده است.
+
+\begin{LTR}
+\begin{lstlisting}
+import numpy as np
+from scipy.interpolate import lagrange, CubicSpline
+
+x = np.array([1, 2, 3, 4, 5, 6])
+y = np.array([1, 3, 5, 8, 5, 2])
+
+poly = lagrange(x, y)
+cs = CubicSpline(x, y)
+
+print(f"Lagrange Interpolate:\n {poly}\n")
+print(f"Spline Interpolate:\n ")
+for i in range(len(x)-1):
+    a, b, c, d = cs.c[:, i]
+    print(f"[{x[i]}, {x[i+1]}]:")
+    print(f"S(x) = {a:.2f}(x-{x[i]})^3 + {b:.2f}(x-{x[i]})^2 + {c:.2f}(x-{x[i]}) + {d:.2f}\n")
+\end{lstlisting}
+\end{LTR}
+
+خروجی اجرای کد فوق به شکل زیر است که نشان می‌دهد چندجمله‌ای لاگرانژ به دست آمده یک چندجمله‌ای درجه ۵ است. همچنین، ضابطه دقیق اسپلاین مکعبی در هر بازه به صورت جداگانه محاسبه شده و ضرایب آن به دست آمده است. 
+
+\begin{LTR}
+\begin{lstlisting}[style=output]
+Lagrange Iterpolate:
+        5         4         3         2
+0.175 x - 2.958 x + 18.38 x - 52.04 x + 68.45 x - 31
+
+Spline Iterpolate:
+ 
+[1, 2]:
+S(x) = 0.67(x-1)^3 + -2.00(x-1)^2 + 3.33(x-1) + 1.00
+
+[2, 3]:
+S(x) = 0.67(x-2)^3 + 0.00(x-2)^2 + 1.33(x-2) + 3.00
+
+[3, 4]:
+S(x) = -2.33(x-3)^3 + 2.00(x-3)^2 + 3.33(x-3) + 5.00
+
+[4, 5]:
+S(x) = 1.67(x-4)^3 + -5.00(x-4)^2 + 0.33(x-4) + 8.00
+
+[5, 6]:
+S(x) = 1.67(x-5)^3 + 0.00(x-5)^2 + -4.67(x-5) + 5.00
+\end{lstlisting}
+\end{LTR}
+
+\section*{بخش دوم: تحلیل داده‌های فایل اکسل}
+\subsection*{الف) رسم نمودارها و تحلیل اولیه}
+در این قسمت، داده‌های زمان اجرا\LTRfootnote{Run time} برای سه الگوریتم\LTRfootnote{Algorithm} مختلف از فایل اکسل\LTRfootnote{Excel} خوانده شده و برای تحلیل رفتار آن‌ها، سه نوع نمودار\LTRfootnote{Plot} رسم گردیده است. 
+
+\begin{LTR}
+\begin{lstlisting}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+def plot_algorithm_performance(df):
+    x_col = df.columns[0]
+    algorithms = df.columns[1:]
+    
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5.5))
+
+    # Line Plot
+    for col in algorithms:
+        axes[0].plot(df[x_col], df[col], marker='o', linewidth=2, label=col)
+    
+    axes[0].set_title('Line Plot (Trend Over Data Size)')
+    axes[0].set_xlabel('Data Size')
+    axes[0].set_ylabel('Run Time')
+    axes[0].legend()
+    axes[0].grid(True, linestyle='--', alpha=0.7)
+
+    # Bar Plot
+    x = np.arange(len(df[x_col]))
+    width = 0.8 / len(algorithms)
+    offset = -0.4 + width / 2
+    
+    for col in algorithms:
+        axes[1].bar(x + offset, df[col], width, label=col)
+        offset += width
+
+    axes[1].set_title('Bar Plot (Comparison per Size)')
+    axes[1].set_xlabel('Data Size')
+    axes[1].set_ylabel('Run Time')
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(df[x_col], rotation=45)
+    axes[1].legend()
+
+    # Box Plot
+    data_for_boxplot = [df[col].values for col in algorithms]
+    axes[2].boxplot(data_for_boxplot, labels=algorithms, patch_artist=True)
+    axes[2].set_title('Box Plot (Distribution & Variance)')
+    axes[2].set_ylabel('Run Time')
+    
+    plt.tight_layout()
+    plt.show()
+
+file_name = 'data.xlsx'
+df = pd.read_excel(file_name)
+plot_algorithm_performance(df)
+\end{lstlisting}
+\end{LTR}
+
+شکل ۱ خروجی کدهای این بخش را نشان می‌دهد. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.pdf}
+    \caption{نمودارهای مقایسه زمان اجرای الگوریتم‌ها قبل از افزودن داده جدید}
+\end{figure}
+
+\textbf{تحلیل نمودارها:} 
+با بررسی نمودار خطی\LTRfootnote{Line Plot} مشاهده می‌شود که زمان اجرای الگوریتم اول با افزایش اندازه داده‌ها\LTRfootnote{Data size} رشد بسیار کند و پایداری دارد. الگوریتم دوم رشد خطی با شیب ملایم‌تری نسبت به الگوریتم سوم دارد، در حالی که الگوریتم سوم با افزایش اندازه داده‌ها، به شدت کند شده و رشد تندی را تجربه می‌کند. در نمودار میله‌ای\LTRfootnote{Bar Plot}، مقایسه زمان اجرای الگوریتم‌ها به ازای هر اندازه ورودی مشخص است که نشان می‌دهد برای داده‌های کوچک (مانند ۱۰۰ کیلوبایت) تفاوت زمان اجراها کمتر است، اما در داده‌های بزرگ‌تر این اختلاف به وضوح مشهود می‌شود. نمودار جعبه‌ای\LTRfootnote{Box Plot} نیز توزیع و واریانس\LTRfootnote{Variance} زمان اجرا را به تصویر می‌کشد. طول جعبه و بازه تغییرات برای الگوریتم اول بسیار کوچک است که نشان از ثبات بالای آن دارد. در مقابل، الگوریتم سوم دارای بیشترین واریانس و پراکندگی در زمان اجرا است.
+
+\subsection*{ب) افزودن داده جدید و به‌روزرسانی نمودارها}
+در این مرحله، رکورد جدید مربوط به داده با اندازه ۷۰۰ کیلوبایت به مجموعه داده‌ها اضافه شد و تابع رسم نمودار مجدداً فراخوانی گردید.
+
+\begin{LTR}
+\begin{lstlisting}
+new_row = {
+    df.columns[0]: '700KB', 
+    'Alg.1': 80, 
+    'Alg.2': 320, 
+    'Alg.3': 700
+}
+
+df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
+plot_algorithm_performance(df)
+\end{lstlisting}
+\end{LTR}
+
+خروجی این قسمت در شکل ۲ قابل مشاهده است.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{2.pdf}
+    \caption{نمودارهای به‌روزرسانی شده پس از افزودن داده با اندازه ۷۰۰ کیلوبایت}
+\end{figure}
+
+\subsection*{ج) محاسبه میانگین زمان اجرای الگوریتم دوم}
+میانگین زمان اجرای الگوریتم دوم برای داده‌های با اندازه ۱۰۰ تا ۶۰۰ کیلوبایت با استفاده از دستورات کتابخانه پانداس\LTRfootnote{Pandas} محاسبه شده است.
+
+\begin{LTR}
+\begin{lstlisting}
+alg2_subset = df.loc[0:5, 'Alg.2']
+average_alg2 = alg2_subset.mean()
+print(f"Average Run Time Alg.2: {average_alg2}")
+\end{lstlisting}
+\end{LTR}
+
+خروجی اجرای این بخش، مقدار میانگین به دست آمده را نشان می‌دهد:
+
+\begin{LTR}
+\begin{lstlisting}[style=output]
+Average Run Time Alg.2: 250.0
+\end{lstlisting}
+\end{LTR}
+
+
+\section*{بخش سوم: محاسبه انتگرال عددی}
+در این بخش، انتگرال تابع نمایی زیر در بازه $(0,1)$ ارزیابی شده است:
+$$ f(x) = e^{x^2} .$$
+
+کد پایتون برای محاسبه این انتگرال با استفاده از روش‌های ذوزنقه‌ای\LTRfootnote{Trapezoidal}، سیمپسون\LTRfootnote{Simpson} و گوسی\LTRfootnote{Gaussian Quadrature]} در ادامه آورده شده است.
+
+\begin{LTR}
+\begin{lstlisting}
+from scipy.integrate import trapezoid, simpson, fixed_quad, quad
+
+def f(x):
+    return np.exp(x**2)
+
+a = 0.0
+b = 1.0
+n_points = 100
+
+x = np.linspace(a, b, n_points + 1)
+y = f(x)
+
+trapz_result = trapezoid(y, x)
+simp_result = simpson(y, x=x)
+gauss_result, _ = fixed_quad(f, a, b, n=5)
+exact_result, _ = quad(f, a, b)
+
+print(f"Exact Value (Reference): {exact_result:.15f}")
+print("-" * 40)
+print(f"1. Trapezoidal Rule (n={n_points}):  {trapz_result:.15f}")
+print(f"2. Simpson's Rule (n={n_points}):    {simp_result:.15f}")
+print(f"3. Gaussian Quadrature (n=5):  {gauss_result:.15f}")
+
+print("-" * 40)
+print(f"Error Trapezoidal: {abs(exact_result - trapz_result):.2e}")
+print(f"Error Simpson:     {abs(exact_result - simp_result):.2e}")
+print(f"Error Gaussian:    {abs(exact_result - gauss_result):.2e}")
+\end{lstlisting}
+\end{LTR}
+
+نتایج حاصل از اجرای کد بالا و مقادیر خطای محاسبه‌شده در قالب خروجی زیر نمایش داده شده است:
+
+\begin{LTR}
+\begin{lstlisting}[style=output]
+Exact Value (Reference): 1.462651745907181
+----------------------------------------
+1. Trapezoidal Rule (n=100):  1.462697049849272
+2. Simpson's Rule (n=100):    1.462651748926934
+3. Gaussian Quadrature (n=5):  1.462651668018682
+----------------------------------------
+Error Trapezoidal: 4.53e-05
+Error Simpson:     3.02e-09
+Error Gaussian:    7.79e-08
+\end{lstlisting}
+\end{LTR}
+
+\textbf{تحلیل نتایج انتگرال‌گیری:} 
+ارزیابی و مقایسه خطای روش‌های مختلف حاکی از آن است که روش سیمپسون با ۱۰۰ نقطه، دارای خطای بسیار پایینی از مرتبه $10^{-9}$ است. در مقابل، روش ذوزنقه‌ای با همین تعداد نقطه، خطای بیشتری از مرتبه $10^{-5}$ تولید کرده است. نقطه قابل توجه در این نتایج، عملکرد روش انتگرال‌گیری گوسی است. این روش تنها با استفاده از ۵ نقطه برای ارزیابی تابع، به خطایی از مرتبه $10^{-8}$ دست یافته است. این موضوع به وضوح نشان‌دهنده دقت و کارایی بالای روش گوسی در مقایسه با خانواده روش‌های نیوتن-کاتس\LTRfootnote{Newton-Cotes} (مانند روش ذوزنقه‌ای) است که برای رسیدن به دقتی مشابه، نیازمند ارزیابی تابع در نقاط بسیار بیشتری هستند.
+
+\end{document}
